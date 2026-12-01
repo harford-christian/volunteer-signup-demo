@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talon Volunteer Sign-ups (sample)</title>
+<meta name="description" content="A clickable sample of how Talon could run the Eagle's Nest and other volunteer sign-ups. Made-up names; nothing is saved or sent.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="demo-banner" role="note"><b>Demo:</b> made-up names; nothing is saved or sent. <button type="button" class="linkish" id="reset">Start over</button></div>
+<header class="bar">
+  <img src="icon.svg" alt="" width="34" height="34" class="logo">
+  <div class="ttl"><b>Talon · Volunteers</b><small>Harford Christian Athletics · sample</small></div>
+</header>
+<nav class="views" aria-label="Views">
+  <button type="button" data-view="ad" aria-current="page">AD view</button>
+  <button type="button" data-view="vol">Volunteer (phone)</button>
+  <button type="button" data-view="day">Day-of check-in</button>
+  <button type="button" data-view="why">Why switch</button>
+</nav>
+<main id="app"></main>
+<div id="sheet-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<section id="print-sheet" aria-hidden="true"></section>
+<script src="app.js"></script>
+</body>
+</html>
