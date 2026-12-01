@@ -1,83 +1,117 @@
 'use strict';
 /*
- * Talon volunteer sign-ups: a standalone, clickable sample.
- * Everything lives in memory; nothing is saved or sent. All names, emails and phones are invented
- * (phones use the fictional 555-01xx range, emails use example.com).
+ * Talon volunteer sign-ups: a clickable sample.
+ * Everything lives in memory; nothing is saved or sent.
+ *
+ * The games, times, jobs and names come from the AD's 2027 basketball master sheet (as of 11/24).
+ * The sheet has no phone numbers or emails, so none are shown for those people.
+ * Columns: date, team, start (24h), team running concessions, concession volunteers, scoreboard, shot clock, gate.
+ * '' = still open; 'x…' = job not needed for that game (no shot clock for middle school).
  *
  * Modeled on Talon v2's sign-up lists (signups/{l}, items = shifts, claims = people) and the
- * game-day worker plan (jobs per home game; a slot can belong to a group such as "Senior class").
+ * game-day worker plan (jobs per home game; a slot can belong to a group, such as a team).
  */
 
 var TODAY = '2026-12-01'; // the sample's "today" (a Tuesday)
 
-var TEAMS = [
-  { name: 'Boys Varsity Basketball', families: 14 },
-  { name: 'Girls Varsity Basketball', families: 12 },
-  { name: 'Boys JV Basketball', families: 13 },
-  { name: 'Girls JV Basketball', families: 11 },
-  { name: 'Wrestling', families: 9 }
+var SHEET = [
+  ["2026-11-20", "Girls V", "16:15", "", "Coach Ann-Marie", "Tenley Lucker", "Trevor Prevost", "Andrew Tallman"],
+  ["2026-12-04", "Girls V", "15:50", "", "Coach Ann-Marie", "Tenley Lucker", "Erwin Henz", "Jason + Meredith Kondilas"],
+  ["2026-12-04", "Girls V", "17:20", "", "Coach Ann-Marie", "Tenley Lucker", "Erwin Henz", "Jason + Meredith Kondilas"],
+  ["2026-12-04", "Boys V", "18:50", "", "Coach Ann-Marie + Diane Kurek", "Rachel Boin", "Layla Polun", ""],
+  ["2026-12-04", "Boys V", "20:20", "", "Coach Ann-Marie", "Irma Henz", "Layla Polun", ""],
+  ["2026-12-05", "Girls V", "09:30", "Boys V", "", "Adison Wathne", "Erwin Henz", ""],
+  ["2026-12-05", "Boys V", "11:15", "", "Kelly Volmer", "Irma Henz", "Layla Polun", ""],
+  ["2026-12-05", "Girls V", "13:00", "Boys V", "", "", "Erwin Henz", ""],
+  ["2026-12-05", "Boys V", "14:45", "", "Kelly Volmer", "Rachel Boin", "Irma Henz", ""],
+  ["2027-01-04", "Girls MS \"A\"", "16:00", "Boys MS", "", "Layla Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-04", "Boys MS \"A\"", "17:15", "Girls MS", "", "Nora Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-05", "Boys MS \"A\"", "16:00", "", "Holbrook family", "Nora Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-05", "Girls V", "17:15", "Boys V", "", "", "", ""],
+  ["2027-01-05", "Boys V", "18:30", "", "Jason + Meredith Kondilas", "Rachel Boin", "Irma Henz", "Justin Polun"],
+  ["2027-01-07", "Girls MS \"A\"", "16:00", "Boys MS", "", "Layla Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-07", "Boys MS \"A\"", "17:15", "Girls MS", "", "Nora Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-11", "Girls V", "16:15", "", "Coach Ann-Marie", "", "Tenley Lucker", ""],
+  ["2027-01-11", "Boys JV", "17:45", "", "Coach Ann-Marie", "", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-11", "Boys V", "19:15", "", "Coach Ann-Marie", "Rachel Boin", "Irma Henz", "Justin Polun"],
+  ["2027-01-12", "Boys JV", "15:50", "", "Jason + Meredith Kondilas", "Rachel Boin", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-12", "Girls V", "17:00", "Boys V", "", "", "Tenley Lucker", ""],
+  ["2027-01-12", "Boys V", "18:15", "Girls V", "", "Rachel Boin", "Irma Henz", "Justin Polun"],
+  ["2027-01-14", "Girls MS \"A\"", "16:00", "Boys MS \"A\"", "", "Layla Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-14", "Boys MS \"B\"", "17:15", "Girls MS \"A\"", "", "Nora Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-14", "Girls V", "18:30", "Boys MS \"A\"", "", "", "", ""],
+  ["2027-01-19", "Boys MS \"A\"", "16:00", "Boys V", "", "Layla Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-19", "Boys V", "17:15", "Boys MS \"A\"", "", "Rachel Boin", "Layla Polun", "Justin Polun"],
+  ["2027-01-19", "Girls V", "18:45", "Boys V", "", "", "", ""],
+  ["2027-01-21", "Boys JV", "16:00", "", "Coach Ann-Marie", "Rachel Boin", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-01-21", "Girls V", "17:30", "", "Coach Ann-Marie", "Tenley Lucker", "", ""],
+  ["2027-01-21", "Boys V", "19:00", "", "Coach Ann-Marie", "", "Irma Henz", "Justin Polun"],
+  ["2027-02-01", "Girls MS \"A\"", "16:00", "", "Coach Ann-Marie", "Layla Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-02-01", "Boys MS \"A\"", "17:15", "", "Coach Ann-Marie", "Nora Polun", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-02-01", "Boys JV", "18:30", "", "Coach Ann-Marie", "", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-02-02", "Girls V", "16:30", "", "Diane Kurek", "Tenley Lucker", "", ""],
+  ["2027-02-02", "Boys V", "18:00", "Girls V", "", "Rachel Boin", "Irma Henz", "Justin Polun"],
+  ["2027-02-04", "Boys JV", "16:30", "Girls V", "", "Rachel Boin", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-02-04", "Girls V", "17:45", "Boys JV", "", "Tenley Lucker", "", ""],
+  ["2027-02-04", "Boys V", "19:15", "Girls V", "Angie Boin & _____________", "Rachel Boin", "Irma Henz", "Justin Polun"],
+  ["2027-02-05", "Boys JV", "16:00", "", "Coach Ann-Marie", "", "xxxxxxxxxxxxxx", "Justin Polun"],
+  ["2027-02-05", "Girls V", "17:30", "", "Coach Ann-Marie", "Tenley Lucker", "", ""],
+  ["2027-02-05", "Boys V", "19:00", "", "Coach Ann-Marie", "Rachel Boin", "Irma Henz", "Justin Polun"]
 ];
-var CLASSES = [
-  { name: 'Senior class', families: 38 },
-  { name: 'Junior class', families: 41 },
-  { name: 'Sophomore class', families: 36 },
-  { name: 'Freshman class', families: 40 }
-];
-var JOBS = ["Eagle's Nest (concessions)", 'Gate', 'Scorekeeper', 'Clock', 'Hospitality room', 'Team snacks', 'Setup / cleanup'];
 
-var HOME_GAMES = [
-  { id: 'g1124', date: '2026-11-24', time: '6:00 PM', title: 'Boys Varsity Basketball vs Lakeview Christian', team: 'Boys Varsity Basketball' },
-  { id: 'g1204', date: '2026-12-04', time: '4:30 PM', title: 'Basketball doubleheader vs Valley Christian', sub: 'Girls JV 4:30 · Boys Varsity 6:00', team: 'Boys Varsity Basketball' },
-  { id: 'g1208', date: '2026-12-08', time: '6:00 PM', title: 'Girls Varsity Basketball vs Northbrook Academy', team: 'Girls Varsity Basketball' },
-  { id: 'g1211', date: '2026-12-11', time: '7:00 PM', title: 'Boys Varsity Basketball vs Cedar Ridge', team: 'Boys Varsity Basketball' },
-  { id: 'g1212', date: '2026-12-12', time: '9:00 AM', title: 'Eagle Holiday Classic (home tournament)', sub: '8 teams · both gyms', team: 'Boys Varsity Basketball' },
-  { id: 'g1215', date: '2026-12-15', time: '6:00 PM', title: 'Girls Varsity Basketball vs Bayside Prep', team: 'Girls Varsity Basketball' },
-  { id: 'g1218', date: '2026-12-18', time: '7:00 PM', title: 'Boys Varsity Basketball vs Pinecrest Academy', team: 'Boys Varsity Basketball' }
-];
+var TEAMS = ['Girls V', 'Boys V', 'Boys JV', 'Girls MS "A"', 'Boys MS "A"', 'Boys MS "B"'].map(function (n) { return { name: n }; });
+var CLASSES = ['Senior class', 'Junior class', 'Sophomore class', 'Freshman class'].map(function (n) { return { name: n }; });
+var JOBS = ["Eagle's Nest (concessions)", 'Scoreboard', 'Shot clock', 'Gate', 'Hospitality room', 'Team snacks', 'Setup / cleanup'];
+var HOME_GAMES = []; // every home game on the sheet already has an event
 
 var seq = 100;
 function uid(p) { seq++; return (p || 'x') + seq; }
 
-function P(first, last, n, family, status) {
-  return { id: uid('c'), name: first + ' ' + last, email: (first + '.' + last).toLowerCase() + '@example.com',
-    phone: '410-555-01' + String(n).padStart(2, '0'), family: family || '', status: status || null };
-}
 function S(job, start, end, need, note, claims, group) {
   return { id: uid('s'), job: job, start: start, end: end, need: need, note: note || '', claims: claims || [], group: group || null };
 }
+function claim(name) { return { id: uid('c'), name: name, email: '', phone: '', family: '', status: null }; }
+/** "Jason + Meredith Kondilas" → ["Jason Kondilas", "Meredith Kondilas"]; "Angie Boin & ____" → ["Angie Boin", null (open)]. */
+function names(cell) {
+  var parts = cell.split(/\s*[+&]\s*/).map(function (p) { return p.trim(); });
+  var last = parts[parts.length - 1].split(/\s+/);
+  return parts.map(function (p) {
+    if (!p || /^_+$/.test(p)) return null;
+    if (!/\s/.test(p) && last.length > 1 && !/^_+$/.test(last[last.length - 1])) return p + ' ' + last[last.length - 1];
+    return p;
+  });
+}
+function addMin(t, m) { var p = t.split(':'), x = +p[0] * 60 + +p[1] + m; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); }
 
 function seed() {
   seq = 100;
+  var byDate = {};
+  SHEET.forEach(function (r) { (byDate[r[0]] = byDate[r[0]] || []).push(r); });
+  var events = Object.keys(byDate).sort().map(function (date) {
+    var games = byDate[date].slice().sort(function (a, b) { return a[2].localeCompare(b[2]); });
+    var shifts = [];
+    games.forEach(function (g, i) {
+      var start = g[2], end = games[i + 1] ? games[i + 1][2] : addMin(start, 90), note = g[1] + ' game';
+      if (g[3]) shifts.push(S("Eagle's Nest (concessions)", start, end, 2, note + ' · run by the ' + g[3] + ' team', [], { label: g[3] + ' team', contact: 'The ' + g[3] + ' families cover the stand' }));
+      if (g[4] || !g[3]) {
+        var ppl = g[4] ? names(g[4]) : [null];
+        shifts.push(S("Eagle's Nest (concessions)", start, end, ppl.length, note, ppl.filter(Boolean).map(claim)));
+      }
+      [['Scoreboard', g[5]], ['Shot clock', g[6]], ['Gate', g[7]]].forEach(function (j) {
+        if (/^x+$/i.test(j[1])) return; // not needed for this game
+        var ppl = j[1] ? names(j[1]) : [null];
+        shifts.push(S(j[0], start, end, ppl.length, note, ppl.filter(Boolean).map(claim)));
+      });
+    });
+    var teams = []; games.forEach(function (g) { if (teams.indexOf(g[1]) < 0) teams.push(g[1]); });
+    return { id: 'e' + date.replace(/-/g, ''), gameId: 'sheet', date: date, title: teams.join(' & ') + ' basketball',
+      sub: games.map(function (g) { return g[1] + ' ' + t12(g[2]); }).join(' · '), repeat: false, auto: false, shifts: shifts };
+  });
   return {
-    events: [
-      { id: 'e1124', gameId: 'g1124', date: '2026-11-24', title: 'Boys Varsity Basketball vs Lakeview Christian', sub: 'Varsity 6:00', repeat: false, auto: false, shifts: [
-        S("Eagle's Nest (concessions)", '17:00', '18:30', 3, 'Open the stand; popcorn and hot dogs', [P('Dana', 'Whitfield', 11, 'Whitfield (Gr 10)', 'here'), P('Marcus', 'Okafor', 12, 'Okafor (Gr 11)', 'here'), P('Priya', 'Raman', 13, 'Raman (Gr 9)', 'here')]),
-        S("Eagle's Nest (concessions)", '18:30', '20:00', 3, 'Close, count the cash box, wipe down', [P('Ellie', 'Brandt', 14, 'Brandt (Gr 12)', 'here'), P('Rosa', 'Delgado', 15, 'Delgado (Gr 10)', 'miss'), P('Ken', 'Ishikawa', 16, 'Ishikawa (Gr 11)', 'here')]),
-        S('Gate', '17:30', '19:00', 2, 'Cash and card reader at the lobby table', [P('Grace', 'Mbeki', 17, 'Mbeki (Gr 12)', 'here'), P('Ben', 'Carlisle', 18, 'Carlisle (Gr 9)', 'here')]),
-        S('Scorekeeper', '17:45', '20:00', 1, '', [P('Hannah', 'Voss', 19, 'Voss (Gr 11)', 'here')]),
-        S('Clock', '17:45', '20:00', 1, '', [P('Luis', 'Ortega', 20, 'Ortega (Gr 12)', 'here')])
-      ] },
-      { id: 'e1204', gameId: 'g1204', date: '2026-12-04', title: 'Basketball doubleheader vs Valley Christian', sub: 'Girls JV 4:30 · Boys Varsity 6:00', repeat: false, auto: false, shifts: [
-        S("Eagle's Nest (concessions)", '16:00', '17:30', 4, 'Open the stand. Cash box is in the front office.', [P('Meg', 'Sutter', 21, 'Sutter (Gr 10)'), P('Caleb', 'Nunn', 22, 'Nunn (Gr 9)')]),
-        S("Eagle's Nest (concessions)", '17:30', '19:00', 3, 'Busiest stretch: halftime of JV and warm-ups', [P('Jo', 'Whitaker', 23, 'Whitaker (Gr 11)'), P('Sam', 'Patel', 24, 'Patel (Gr 12)'), P('Anna', 'Patel', 25, 'Patel (Gr 12)')]),
-        S("Eagle's Nest (concessions)", '19:00', '20:30', 2, 'Close, count the cash box, wipe down', [P('Dana', 'Whitfield', 11, 'Whitfield (Gr 10)')]),
-        S('Gate', '16:15', '18:00', 2, 'Cash and card reader at the lobby table', [P('Marcus', 'Okafor', 12, 'Okafor (Gr 11)'), P('Lena', 'Fischer', 26, 'Fischer (Gr 10)')]),
-        S('Gate', '18:00', '19:30', 2, '', [P('Grace', 'Mbeki', 17, 'Mbeki (Gr 12)')]),
-        S('Scorekeeper', '17:45', '20:00', 1, 'Varsity game', [P('Hannah', 'Voss', 19, 'Voss (Gr 11)')]),
-        S('Clock', '17:45', '20:00', 1, 'Varsity game', [P('Luis', 'Ortega', 20, 'Ortega (Gr 12)')])
-      ] },
-      { id: 'e1212', gameId: 'g1212', date: '2026-12-12', title: 'Eagle Holiday Classic (home tournament)', sub: '8 teams · both gyms', repeat: false, auto: false, shifts: [
-        S('Gate', '08:30', '12:00', 2, 'Tournament pass list is at the table', []),
-        S('Gate', '12:00', '16:00', 2, '', [P('Tom', 'Brandt', 27, 'Brandt (Gr 12)')]),
-        S('Scorekeeper', '09:00', '16:00', 1, 'Main gym', [P('Hannah', 'Voss', 19, 'Voss (Gr 11)')]),
-        S('Clock', '09:00', '16:00', 1, 'Main gym', []),
-        S("Eagle's Nest (concessions)", '08:30', '16:30', 6, 'Run by the senior class as a fundraiser', [], { label: 'Senior class', contact: 'Class sponsor Jen Rivera · 410-555-0130' }),
-        S('Hospitality room', '08:30', '16:00', 4, 'Bring a dish or drinks for the officials and coaches', [P('Rosa', 'Delgado', 15, 'Delgado (Gr 10)'), P('Ken', 'Ishikawa', 16, 'Ishikawa (Gr 11)')])
-      ] }
-    ],
-    sel: 'e1204',
-    daySel: 'e1204',
-    vol: { screen: 'list', eventId: 'e1204', shiftId: null, people: 1, lastIds: [], email: '' }
+    events: events,
+    sel: 'e20261204',
+    daySel: 'e20261204',
+    vol: { screen: 'list', eventId: 'e20261205', shiftId: null, people: 1, lastIds: [], email: '' }
   };
 }
 
@@ -106,7 +140,7 @@ function evOpen(e) { return e.shifts.reduce(function (a, s) { return a + open(s)
 function evNeed(e) { return e.shifts.reduce(function (a, s) { return a + s.need; }, 0); }
 function evFilled(e) { return e.shifts.reduce(function (a, s) { return a + filled(s); }, 0); }
 function people(e) { var out = []; e.shifts.forEach(function (s) { s.claims.forEach(function (c) { out.push({ s: s, c: c }); }); }); return out; }
-function sorted(e) { return e.shifts.slice().sort(function (a, b) { return a.job === b.job ? a.start.localeCompare(b.start) : jobRank(a.job) - jobRank(b.job) || a.job.localeCompare(b.job); }); }
+function sorted(e) { return e.shifts.slice().sort(function (a, b) { return a.start.localeCompare(b.start) || jobRank(a.job) - jobRank(b.job); }); }
 function jobRank(j) { var i = JOBS.indexOf(j); return i < 0 ? 99 : i; }
 function upcoming() { return state.events.filter(function (e) { return e.date >= TODAY; }).sort(function (a, b) { return a.date.localeCompare(b.date); }); }
 function past() { return state.events.filter(function (e) { return e.date < TODAY; }).sort(function (a, b) { return b.date.localeCompare(a.date); }); }
@@ -130,6 +164,10 @@ function needLine(e) {
   if (!n) return '<div class="need ok"><b>✓</b><span>' + h(cap(when(e.date))) + ' is fully staffed</span></div>';
   return '<div class="need"><b class="num">' + n + '</b><span>Still need ' + n + ' for ' + h(when(e.date)) + '<br><small style="font-weight:400">' + h(e.title) + '</small></span></div>';
 }
+function contact(c) {
+  var bits = [c.phone, c.email, c.family].filter(Boolean).map(h);
+  return bits.length ? bits.join(' · ') : 'From the master sheet · no phone or email on file yet';
+}
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 function renderAD() {
@@ -149,7 +187,7 @@ function renderAD() {
 function evRow(e) {
   var d = d8(e.date), n = evOpen(e), need = evNeed(e), f = evFilled(e);
   var isPast = e.date < TODAY;
-  var tag = isPast ? '<span class="chip">' + plural(people(e).filter(function (p) { return p.c.status === 'here'; }).length, 'helper') + '</span>'
+  var tag = isPast ? '<span class="chip">' + plural(people(e).length, 'helper') + '</span>'
     : n ? '<span class="pill warn">' + n + ' open</span>' : '<span class="pill ok">Full</span>';
   return '<button class="item' + (e.id === state.sel ? ' sel' : '') + '" data-act="sel-event" data-id="' + e.id + '">' +
     '<span class="date"><small>' + DOW[d.getDay()] + '</small><b>' + d.getDate() + '</b><small>' + MON[d.getMonth()] + '</small></span>' +
@@ -174,7 +212,7 @@ function renderEvent(e) {
     '<button class="btn small" data-act="volview">📱 See what families see</button>' +
     '</div>' +
     (isPast ? '' : '<label class="switch"><input type="checkbox" data-act="repeat" ' + (e.repeat ? 'checked' : '') + '><span><b>Repeat this setup for every home game</b><br><span class="note">' +
-      (e.repeat ? 'On: the same shifts are on ' + plural(repeatTargets(e).length + state.events.filter(function (x) { return x.auto && x.from === e.id; }).length, 'later home game') + '. Change a game on its own any time.' : 'Same shifts appear on each later home game, so you only fill names.') + '</span></span></label>') +
+      (e.repeat ? 'On: home games added to the calendar later get these shifts automatically. Change a game on its own any time.' : 'Same shifts appear on each later home game, so you only fill names.') + '</span></span></label>') +
     '</div>';
   var shifts = sorted(e).map(function (s) { return renderShift(e, s, isPast); }).join('');
   var add = isPast ? '' : '<div class="row"><button class="btn" data-act="add-shift">+ Add a shift</button><button class="btn" data-act="copy-from">Copy shifts from another event</button>' + (e.auto || !e.shifts.length ? '' : '') + '<button class="btn danger small" data-act="del-event" style="margin-left:auto">Delete event</button></div>';
@@ -192,7 +230,7 @@ function renderShift(e, s, isPast) {
   s.claims.forEach(function (c) {
     var st = c.status === 'here' ? ' <span class="pill ok">Showed up</span>' : c.status === 'miss' ? ' <span class="pill err">No-show</span>' : '';
     rows += '<div class="slot"><span class="avatar">' + h(initials(c.name)) + '</span><span class="grow"><span class="who">' + h(c.name) + '</span>' + st +
-      '<br><span class="s">' + h(c.phone) + (c.family ? ' · ' + h(c.family) : '') + '</span><br><span class="s">' + h(c.email) + '</span></span>' +
+      '<br><span class="s">' + contact(c) + '</span></span>' +
       (isPast ? '' : '<span class="acts"><button class="icon-btn" data-act="swap" data-id="' + c.id + '">Swap / move</button><button class="icon-btn danger" data-act="remove" data-id="' + c.id + '">Remove</button></span>') + '</div>';
   });
   for (var i = 0; i < o; i++) {
@@ -232,7 +270,7 @@ function renderVol() {
 
 function volList(up) {
   var v = state.vol, e = ev(v.eventId);
-  var chips = '<div class="row">' + up.map(function (x) {
+  var chips = '<span class="label">Games that still need help</span><div class="row">' + up.filter(function (x) { return evOpen(x) > 0 || x.id === v.eventId; }).map(function (x) {
     return '<button class="btn small' + (x.id === v.eventId ? ' primary' : '') + '" data-act="v-ev" data-id="' + x.id + '">' + h(fmtDay(x.date)) + '</button>';
   }).join('') + '</div>';
   if (!e) return '<p class="empty">Nothing to sign up for right now.</p>';
@@ -327,7 +365,7 @@ function renderDay() {
   var ppl = people(e), here = ppl.filter(function (p) { return p.c.status === 'here'; }).length, miss = ppl.filter(function (p) { return p.c.status === 'miss'; }).length;
   var groups = sorted(e).map(function (s) {
     var rows = s.claims.map(function (c) {
-      return '<div class="ci"><span class="avatar">' + h(initials(c.name)) + '</span><span class="grow"><span class="t">' + h(c.name) + '</span><br><a class="s" href="tel:' + h(c.phone) + '">' + h(c.phone) + '</a></span>' +
+      return '<div class="ci"><span class="avatar">' + h(initials(c.name)) + '</span><span class="grow"><span class="t">' + h(c.name) + '</span><br>' + (c.phone ? '<a class="s" href="tel:' + h(c.phone) + '">' + h(c.phone) + '</a>' : '<span class="s">No phone on file yet</span>') + '</span>' +
         '<span class="acts"><button class="tog here" data-act="ci" data-v="here" data-id="' + c.id + '" aria-pressed="' + (c.status === 'here') + '">✓ Here</button><button class="tog miss" data-act="ci" data-v="miss" data-id="' + c.id + '" aria-pressed="' + (c.status === 'miss') + '">No-show</button></span></div>';
     }).join('');
     if (s.group) rows += '<div class="ci"><span class="avatar">★</span><span class="grow"><span class="t">' + h(s.group.label) + '</span><br><span class="s">' + h(s.group.contact) + '</span></span></div>';
@@ -402,13 +440,13 @@ function newEventSheet() {
   var games = HOME_GAMES.filter(function (g) { return g.date >= TODAY && !have[g.id]; });
   var src = state.events.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
   sheet('New event',
-    '<div class="seg" role="group" aria-label="Event source"><button type="button" data-act="ne-mode" data-v="game" aria-pressed="true">From a home game</button><button type="button" data-act="ne-mode" data-v="custom" aria-pressed="false">Custom date</button></div>' +
-    '<div id="ne-game"><label class="field"><span>Home game (from the athletic calendar)</span><select class="input" id="ne-gid">' +
-    (games.length ? games.map(function (g) { return '<option value="' + g.id + '">' + h(fmtDay(g.date) + ' · ' + g.time + ' · ' + g.title) + '</option>'; }).join('') : '<option value="">Every home game already has an event</option>') + '</select></label></div>' +
-    '<div id="ne-custom" hidden><label class="field"><span>Name</span><input class="input" id="ne-title" placeholder="e.g. Spring sports banquet"></label>' +
-    '<label class="field"><span>Date</span><input class="input" type="date" id="ne-date" value="2026-12-19" min="' + TODAY + '"></label></div>' +
+    '<div class="seg" role="group" aria-label="Event source"><button type="button" data-act="ne-mode" data-v="game" aria-pressed="' + !!games.length + '">From a home game</button><button type="button" data-act="ne-mode" data-v="custom" aria-pressed="' + !games.length + '">Custom date</button></div>' +
+    '<div id="ne-game"' + (games.length ? '' : ' hidden') + '><label class="field"><span>Home game (from the athletic calendar)</span><select class="input" id="ne-gid">' +
+    (games.length ? games.map(function (g) { return '<option value="' + g.id + '">' + h(fmtDay(g.date) + ' · ' + g.time + ' · ' + g.title) + '</option>'; }).join('') : '<option value="">Every game on the master sheet already has an event</option>') + '</select></label></div>' +
+    '<div id="ne-custom"' + (games.length ? ' hidden' : '') + '><label class="field"><span>Name</span><input class="input" id="ne-title" placeholder="e.g. Spring sports banquet"></label>' +
+    '<label class="field"><span>Date</span><input class="input" type="date" id="ne-date" value="2026-12-12" min="' + TODAY + '"></label></div>' +
     '<label class="field"><span>Shifts</span><select class="input" id="ne-copy">' +
-    src.map(function (x, i) { return '<option value="' + x.id + '"' + (x.id === 'e1124' ? ' selected' : '') + '>Copy from ' + h(fmtDay(x.date) + ' · ' + x.title) + (x.id === 'e1124' ? ' (last week)' : '') + '</option>'; }).join('') +
+    src.map(function (x, i) { return '<option value="' + x.id + '"' + (x.id === 'e20261120' ? ' selected' : '') + '>Copy from ' + h(fmtDay(x.date) + ' · ' + x.title) + (x.id === 'e20261120' ? ' (last home game)' : '') + '</option>'; }).join('') +
     '<option value="">Start blank</option></select></label>' +
     '<p class="note">Copying brings the jobs, times, counts and notes, not the names.</p>',
     '<button class="btn primary wide" data-act="ne-save">Create event</button>');
@@ -446,8 +484,8 @@ function mailSheet(kind) {
   } else {
     sheet('Ask families to fill open spots',
       '<div class="seg" role="group"><button type="button" data-act="aud" data-v="team" aria-pressed="true">A team</button><button type="button" data-act="aud" data-v="class" aria-pressed="false">A class</button></div>' +
-      '<select class="input" id="aud-team">' + TEAMS.map(function (t) { return '<option value="' + t.families + '">' + h(t.name) + ' families (' + t.families + ')</option>'; }).join('') + '</select>' +
-      '<select class="input" id="aud-class" hidden>' + CLASSES.map(function (t) { return '<option value="' + t.families + '">' + h(t.name) + ' families (' + t.families + ')</option>'; }).join('') + '</select>' +
+      '<select class="input" id="aud-team">' + TEAMS.map(function (t) { return '<option>' + h(t.name) + ' families</option>'; }).join('') + '</select>' +
+      '<select class="input" id="aud-class" hidden>' + CLASSES.map(function (t) { return '<option>' + h(t.name) + ' families</option>'; }).join('') + '</select>' +
       '<div class="mail"><span class="hdr">Subject: Can you help ' + h(when(e.date)) + '? ' + plural(evOpen(e), 'spot') + ' open</span>\n\n' + h(e.title) + '\n' + h(fmtDay(e.date)) + '\n\nStill open:\n' + h(openList) + '\n\n<u>Tap here to pick a shift</u> (takes 30 seconds, no account needed)\n\nAlready signed up? Thank you! You won\'t get this email.</div>',
       '<button class="btn primary wide" data-act="send-ask">Send to these families</button>');
   }
@@ -484,15 +522,19 @@ function ics() {
 }
 function buildPrint() {
   var e = ev(state.sel); if (!e) { document.getElementById('print-sheet').innerHTML = ''; return; }
+  // One header row per time block (each game), then one row per person: fits a busy night on one page.
+  var lastBlock = '';
   var rows = sorted(e).map(function (s) {
-    var r = '<tr class="shift-row"><td colspan="4">' + h(s.job) + ' · ' + h(span(s)) + (s.note ? ' · ' + h(s.note) : '') + '</td></tr>';
-    s.claims.forEach(function (c) { r += '<tr><td>' + h(c.name) + '</td><td>' + h(span(s)) + '</td><td>' + h(c.phone) + '</td><td><span class="box"></span></td></tr>'; });
-    if (s.group) r += '<tr><td>' + h(s.group.label) + '</td><td>' + h(span(s)) + '</td><td>' + h(s.group.contact) + '</td><td><span class="box"></span></td></tr>';
-    for (var i = 0; i < open(s); i++) r += '<tr><td style="color:#888">(open)</td><td>' + h(span(s)) + '</td><td></td><td><span class="box"></span></td></tr>';
+    var block = span(s) + (s.note ? ' · ' + s.note.split(' · ')[0] : ''), r = '';
+    if (block !== lastBlock) { r += '<tr class="shift-row"><td colspan="4">' + h(block) + '</td></tr>'; lastBlock = block; }
+    var job = h(s.job.replace(' (concessions)', ''));
+    s.claims.forEach(function (c) { r += '<tr><td>' + job + '</td><td>' + h(c.name) + '</td><td>' + h(c.phone) + '</td><td><span class="box"></span></td></tr>'; });
+    if (s.group) r += '<tr><td>' + job + '</td><td>' + h(s.group.label) + '</td><td></td><td><span class="box"></span></td></tr>';
+    for (var i = 0; i < open(s); i++) r += '<tr><td>' + job + '</td><td style="color:#888">(open)</td><td></td><td><span class="box"></span></td></tr>';
     return r;
   }).join('');
   document.getElementById('print-sheet').innerHTML = '<div class="head"><img src="icon.svg" width="40" height="40" alt=""><div><h1>Volunteers · ' + h(fmtDay(e.date)) + '</h1><p class="sub">' + h(e.title) + (e.sub ? ' · ' + h(e.sub) : '') + '</p></div></div>' +
-    '<table><thead><tr><th style="width:34%">Who</th><th style="width:22%">When</th><th style="width:34%">Phone</th><th>Here</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<table><thead><tr><th style="width:22%">Job</th><th style="width:38%">Who</th><th style="width:30%">Phone</th><th>Here</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="foot"><span>' + evFilled(e) + ' of ' + evNeed(e) + ' spots filled · printed from Talon (sample)</span><span>Questions: Athletic Office</span></div>';
 }
 function printSheet() { buildPrint(); window.print(); }
@@ -502,7 +544,7 @@ function setRepeat(e, on) {
   if (on) {
     var t = repeatTargets(e);
     t.forEach(function (g) { state.events.push({ id: uid('e'), gameId: g.id, date: g.date, title: g.title, sub: g.sub || g.time, repeat: false, auto: true, from: e.id, shifts: cloneShifts(e) }); });
-    toast('Added these shifts to ' + plural(t.length, 'later home game') + '.');
+    toast(t.length ? 'Added these shifts to ' + plural(t.length, 'later home game') + '.' : 'Every game on the master sheet already has shifts. New home games will get this setup automatically.');
   } else {
     var before = state.events.length;
     state.events = state.events.filter(function (x) { return !(x.auto && x.from === e.id && !people(x).length); });
@@ -586,7 +628,7 @@ document.addEventListener('click', function (ev0) {
       document.querySelectorAll('[data-act="aud"]').forEach(function (b) { b.setAttribute('aria-pressed', b === el); });
       document.getElementById('aud-team').hidden = el.dataset.v !== 'team'; document.getElementById('aud-class').hidden = el.dataset.v !== 'class'; return;
     case 'send': closeSheet(); toast(el.dataset.msg); return;
-    case 'send-ask': { var sel = document.querySelector('#aud-team:not([hidden]), #aud-class:not([hidden])'); var nm2 = sel.options[sel.selectedIndex].text.replace(/ \(\d+\)$/, ''); closeSheet(); toast('Demo: would email ' + nm2 + ' (' + sel.value + '). Nothing was sent.'); return; }
+    case 'send-ask': { var sel = document.querySelector('#aud-team:not([hidden]), #aud-class:not([hidden])'); var nm2 = sel.options[sel.selectedIndex].text; closeSheet(); toast('Demo: would email the ' + nm2 + '. Nothing was sent.'); return; }
     case 'csv': csv(); return;
     case 'print': printSheet(); return;
     case 'volview': state.vol.eventId = e.id; state.vol.screen = 'list'; view = 'vol'; render(); window.scrollTo(0, 0); return;
